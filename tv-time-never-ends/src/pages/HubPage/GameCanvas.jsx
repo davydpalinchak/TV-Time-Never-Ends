@@ -136,7 +136,7 @@ export default function GameCanvas() {
 
             const hitboxY =
                 player.y + SPRITE.drawHeight - player.hitboxHeight;
-
+            
             const left = Math.floor(hitboxX / TILE_SIZE);
             const right = Math.floor(
                 (hitboxX + player.hitboxWidth - 1) / TILE_SIZE

@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { useNavigate } from "react-router-dom";
 import { SHOW } from "./showTimeLine";
 import { useAuth } from "../../hooks/useAuth";
 import { useScores } from "../../hooks/useScores";
@@ -115,6 +116,7 @@ export default function ShowManager() {
 
     const { user } = useAuth();
     const { scores, saveScore } = useScores();
+    const navigate = useNavigate();
 
     const [elapsed, setElapsed] = useState(0);
     const [started, setStarted] = useState(false);
@@ -230,6 +232,15 @@ export default function ShowManager() {
         setFinished(true);
     }
 
+    function finishShowEarly() {
+        if (audioRef.current) {
+            audioRef.current.pause();
+        }
+        setElapsed(SHOW.musicEnd);
+        setStarted(false);
+        setFinished(true);
+    }
+
     let phase;
 
     if (finished) {
@@ -321,15 +332,26 @@ export default function ShowManager() {
                         {user?.nickname ? `${user.nickname} | ` : ""}SCORE: {totalScore}
                     </span>
                     <span>{formatTime(elapsed)} / 2:46</span>
-                    <span>
-                        {phase === "rounds"
-                            ? `ROUND ${round}/${SHOW.regularRounds}`
-                            : phase === "finale"
-                              ? "CHANNEL FINALE"
-                              : phase === "boss"
-                                ? "BOSS BATTLE"
-                                : "LIVE"}
-                    </span>
+                    <div className={styles["show-header-right"]}>
+                        <span>
+                            {phase === "rounds"
+                                ? `ROUND ${round}/${SHOW.regularRounds}`
+                                : phase === "finale"
+                                  ? "CHANNEL FINALE"
+                                  : phase === "boss"
+                                    ? "BOSS BATTLE"
+                                    : "LIVE"}
+                        </span>
+                        {!finished && (
+                            <button
+                                type="button"
+                                className={styles["show-finish-btn"]}
+                                onClick={finishShowEarly}
+                            >
+                                ЗАВЕРШИТИ
+                            </button>
+                        )}
+                    </div>
                 </header>
 
                 <div className={styles["show-stage"]}>
@@ -438,7 +460,14 @@ export default function ShowManager() {
                                 ))}
                             </div>
 
-                            <button onClick={startShow}>PLAY AGAIN</button>
+                            <div className={styles["results-actions"]}>
+                                <button type="button" onClick={startShow}>
+                                    PLAY AGAIN
+                                </button>
+                                <button type="button" onClick={() => navigate("/hub")}>
+                                    В ХАБ
+                                </button>
+                            </div>
                         </div>
                     )}
                 </div>

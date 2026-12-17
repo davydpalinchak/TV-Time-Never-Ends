@@ -1,11 +1,16 @@
 import { useState, useCallback, useEffect } from "react";
+import {
+    collection,
+    getDocs,
+    addDoc,
+    query,
+    orderBy,
+    limit,
+    serverTimestamp,
+} from "firebase/firestore";
+import { db, isFirebaseConfigured } from "../firebase";
 
-const FALLBACK_SCORES_KEY = "tv_time_scores";
-
-const DEFAULT_SCORES = [
-    { id: 1, nickname: "TENNA", score: 24, date: "2026-11-05" },
-    { id: 2, nickname: "KRIS", score: 18, date: "2026-11-05" },
-];
+const SCORES_COLLECTION = "scores";
 
 export function useScores() {
     const [scores, setScores] = useState([]);
@@ -13,73 +18,57 @@ export function useScores() {
     const [error, setError] = useState("");
 
     const fetchScores = useCallback(async () => {
+        if (!isFirebaseConfigured) return [];
+
         setLoading(true);
         setError("");
 
         try {
-            const response = await fetch("/api/scores");
-            const contentType = response.headers.get("content-type") || "";
-
-            if (!response.ok || !contentType.includes("application/json")) {
-                throw new Error("FALLBACK_LOCAL");
-            }
-
-            const data = await response.json();
-            setScores(data);
-        } catch {
-            const local = JSON.parse(
-                localStorage.getItem(FALLBACK_SCORES_KEY) ||
-                    JSON.stringify(DEFAULT_SCORES)
+            const scoresQuery = query(
+                collection(db, SCORES_COLLECTION),
+                orderBy("score", "desc"),
+                limit(10)
             );
-            const sorted = [...local]
-                .sort((a, b) => b.score - a.score)
-                .slice(0, 10);
-            setScores(sorted);
+            const snapshot = await getDocs(scoresQuery);
+            const list = snapshot.docs.map((doc) => ({
+                id: doc.id,
+                ...doc.data(),
+            }));
+            setScores(list);
+            return list;
+        } catch {
+            setError("Не вдалося завантажити рекорди з Firebase");
+            return [];
         } finally {
             setLoading(false);
         }
     }, []);
 
-    const saveScore = useCallback(async (nickname, score) => {
-        setLoading(true);
-        setError("");
+    const saveScore = useCallback(
+        async (nickname, score) => {
+            if (!isFirebaseConfigured) return [];
 
-        try {
-            const response = await fetch("/api/scores", {
-                method: "POST",
-                headers: { "Content-Type": "application/json" },
-                body: JSON.stringify({ nickname, score }),
-            });
+            setLoading(true);
+            setError("");
 
-            const contentType = response.headers.get("content-type") || "";
-            if (!response.ok || !contentType.includes("application/json")) {
-                throw new Error("FALLBACK_LOCAL");
+            try {
+                await addDoc(collection(db, SCORES_COLLECTION), {
+                    nickname: nickname || "GUEST",
+                    score: Number(score) || 0,
+                    date: new Date().toISOString().slice(0, 10),
+                    createdAt: serverTimestamp(),
+                });
+
+                return await fetchScores();
+            } catch {
+                setError("Не вдалося зберегти рекорд у Firebase");
+                return [];
+            } finally {
+                setLoading(false);
             }
-
-            const updatedScores = await response.json();
-            setScores(updatedScores);
-            return updatedScores;
-        } catch {
-            const local = JSON.parse(
-                localStorage.getItem(FALLBACK_SCORES_KEY) ||
-                    JSON.stringify(DEFAULT_SCORES)
-            );
-            local.push({
-                id: Date.now(),
-                nickname: nickname || "GUEST",
-                score: Number(score) || 0,
-                date: new Date().toISOString().slice(0, 10),
-            });
-            localStorage.setItem(FALLBACK_SCORES_KEY, JSON.stringify(local));
-            const sorted = [...local]
-                .sort((a, b) => b.score - a.score)
-                .slice(0, 10);
-            setScores(sorted);
-            return sorted;
-        } finally {
-            setLoading(false);
-        }
-    }, []);
+        },
+        [fetchScores]
+    );
 
     useEffect(() => {
         fetchScores();
@@ -93,4 +82,3 @@ export function useScores() {
         saveScore,
     };
 }
-

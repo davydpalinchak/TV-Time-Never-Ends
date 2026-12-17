@@ -55,3 +55,72 @@
     image-rendering: pixelated;
 }
 
+.scores-modal-backdrop {
+    position: absolute;
+    inset: 0;
+    z-index: 25;
+    background: rgba(0, 0, 0, 0.78);
+    display: flex;
+    justify-content: center;
+    align-items: center;
+}
+
+.scores-modal {
+    width: min(400px, 90%);
+    background: #000000;
+    border: 3px solid #ffffff;
+    padding: 20px 24px;
+    font-family: "Determination", monospace;
+    color: #ffffff;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    box-shadow: 0 0 0 3px #000000, 0 0 24px rgba(216, 27, 96, 0.6);
+}
+
+.scores-title {
+    margin: 0;
+    font-size: 24px;
+    color: #00e5ff;
+    text-align: center;
+    letter-spacing: 2px;
+}
+
+.scores-list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.scores-row {
+    display: flex;
+    justify-content: space-between;
+    font-size: 18px;
+    color: #ffeb3b;
+    border-bottom: 1px dashed #333333;
+    padding-bottom: 4px;
+}
+
+.scores-empty {
+    margin: 0;
+    text-align: center;
+    font-size: 18px;
+    color: #ffeb3b;
+}
+
+.scores-close-btn {
+    align-self: center;
+    padding: 8px 20px;
+    font-family: "Determination", monospace;
+    font-size: 16px;
+    color: #ffffff;
+    background: #702858;
+    border: 2px solid #ffffff;
+    cursor: pointer;
+}
+
+.scores-close-btn:hover {
+    background: #a53c79;
+}
+
+

@@ -1,7 +1,13 @@
 import { useState, useCallback } from "react";
+import {
+    createUserWithEmailAndPassword,
+    signInWithEmailAndPassword,
+    signOut,
+    updateProfile,
+} from "firebase/auth";
+import { auth, isFirebaseConfigured } from "../firebase";
 
 const SESSION_KEY = "tv_time_session";
-const FALLBACK_USERS_KEY = "tv_time_users";
 
 function getStoredSession() {
     try {
@@ -17,47 +23,69 @@ function clearStoredSession() {
     localStorage.removeItem("tv_time_current_user");
 }
 
+
+
+function toFirebaseEmail(nickname) {
+    const clean = nickname.trim().toLowerCase().replace(/\s+/g, "_");
+    if (clean.includes("@")) return clean;
+    return `${clean}@tvtime.local`;
+}
+
+
+
+function mapFirebaseAuthError(code) {
+    switch (code) {
+        case "auth/email-already-in-use":
+            return "цей нікнейм вже зайнятий!";
+        case "auth/weak-password":
+            return "пароль має містити щонайменше 6 символів!";
+        case "auth/invalid-email":
+            return "некоректний нікнейм (використовуйте літери або цифри)!";
+        case "auth/user-not-found":
+        case "auth/wrong-password":
+        case "auth/invalid-credential":
+            return "невірний нікнейм або пароль!";
+        case "auth/too-many-requests":
+            return "забагато спроб, спробуйте пізніше!";
+        default:
+            return "помилка авторизації Firebase";
+    }
+}
+
 export function useAuth() {
     const [user, setUser] = useState(() => getStoredSession());
     const [loading, setLoading] = useState(false);
     const [error, setError] = useState("");
 
-    const saveSession = useCallback((userData, token) => {
-        const sessionData = { ...userData, token };
+    const saveSession = useCallback((firebaseUser, fallbackNickname) => {
+        const sessionData = {
+            id: firebaseUser.uid,
+            nickname:
+                firebaseUser.displayName ||
+                fallbackNickname?.trim() ||
+                firebaseUser.email?.split("@")[0] ||
+                "KRIS",
+        };
         sessionStorage.setItem(SESSION_KEY, JSON.stringify(sessionData));
         setUser(sessionData);
     }, []);
 
     const verifySession = useCallback(async () => {
         const session = getStoredSession();
-        if (!session?.token) return false;
+        if (!session?.id) return false;
+
+        if (!isFirebaseConfigured) return false;
 
         try {
-            const response = await fetch("/api/auth/me", {
-                headers: { Authorization: `Bearer ${session.token}` },
-            });
-
-            const contentType = response.headers.get("content-type") || "";
-            if (!contentType.includes("application/json")) {
-                throw new Error("FALLBACK_LOCAL");
-            }
-
-            if (!response.ok) {
+            await auth.authStateReady();
+            if (!auth.currentUser) {
                 clearStoredSession();
                 return false;
             }
-
             return true;
         } catch {
-            const users = JSON.parse(
-                localStorage.getItem(FALLBACK_USERS_KEY) || "[]"
-            );
-            const valid = users.some(
-                (u) => `tv-token-${u.id}` === session.token
-            );
-
-            if (!valid) clearStoredSession();
-            return valid;
+            clearStoredSession();
+            return false;
         }
     }, []);
 
@@ -66,65 +94,29 @@ export function useAuth() {
             setLoading(true);
             setError("");
 
+            if (!isFirebaseConfigured) {
+                setError("Додайте ключі Firebase у файл .env!");
+                setLoading(false);
+                return false;
+            }
+
             try {
-                const response = await fetch("/api/auth/register", {
-                    method: "POST",
-                    headers: { "Content-Type": "application/json" },
-                    body: JSON.stringify({ nickname, password }),
+                const email = toFirebaseEmail(nickname);
+                const credential = await createUserWithEmailAndPassword(
+                    auth,
+                    email,
+                    password
+                );
+
+                await updatePofile(credential.user, {
+                    displayName: nickname.trim(),
                 });
 
-                const contentType = response.headers.get("content-type") || "";
-                if (!contentType.includes("application/json")) {
-                    throw new Error("FALLBACK_LOCAL");
-                }
-
-                const data = await response.json();
-
-                if (!response.ok) {
-                    setError(data.message || "Помилка реєстрації");
-                    setLoading(false);
-                    return false;
-                }
-
-                saveSession(data.user, data.token);
+                saveSession(credential.user, nickname);
                 setLoading(false);
                 return true;
             } catch (err) {
-                if (err.message === "FALLBACK_LOCAL" || err.name === "TypeError") {
-                    const users = JSON.parse(
-                        localStorage.getItem(FALLBACK_USERS_KEY) || "[]"
-                    );
-                    const exists = users.find(
-                        (u) =>
-                            u.nickname.toLowerCase() ===
-                            nickname.trim().toLowerCase()
-                    );
-
-                    if (exists) {
-                        setError("Цей нікнейм вже зайнятий!");
-                        setLoading(false);
-                        return false;
-                    }
-
-                    const newUser = {
-                        id: Date.now(),
-                        nickname: nickname.trim(),
-                        password,
-                    };
-                    users.push(newUser);
-                    localStorage.setItem(
-                        FALLBACK_USERS_KEY,
-                        JSON.stringify(users)
-                    );
-                    saveSession(
-                        { id: newUser.id, nickname: newUser.nickname },
-                        `tv-token-${newUser.id}`
-                    );
-                    setLoading(false);
-                    return true;
-                }
-
-                setError("Помилка з'єднання з сервером");
+                setError(mapFirebaseAuthError(err.code));
                 setLoading(false);
                 return false;
             }
@@ -137,56 +129,25 @@ export function useAuth() {
             setLoading(true);
             setError("");
 
+            if (!isFirebaseConfigured) {
+                setError("Додайте ключі Firebase у файл .env!");
+                setLoading(false);
+                return false;
+            }
+
             try {
-                const response = await fetch("/api/auth/login", {
-                    method: "POST",
-                    headers: { "Content-Type": "application/json" },
-                    body: JSON.stringify({ nickname, password }),
-                });
+                const email = toFirebaseEmail(nickname);
+                const credential = await signInWithEmailAndPassword(
+                    auth,
+                    email,
+                    password
+                );
 
-                const contentType = response.headers.get("content-type") || "";
-                if (!contentType.includes("application/json")) {
-                    throw new Error("FALLBACK_LOCAL");
-                }
-
-                const data = await response.json();
-
-                if (!response.ok) {
-                    setError(data.message || "Невірний нікнейм або пароль!");
-                    setLoading(false);
-                    return false;
-                }
-
-                saveSession(data.user, data.token);
+                saveSession(credential.user, nickname);
                 setLoading(false);
                 return true;
             } catch (err) {
-                if (err.message === "FALLBACK_LOCAL" || err.name === "TypeError") {
-                    const users = JSON.parse(
-                        localStorage.getItem(FALLBACK_USERS_KEY) || "[]"
-                    );
-                    const found = users.find(
-                        (u) =>
-                            u.nickname.toLowerCase() ===
-                                nickname.trim().toLowerCase() &&
-                            u.password === password
-                    );
-
-                    if (!found) {
-                        setError("Невірний нікнейм або пароль!");
-                        setLoading(false);
-                        return false;
-                    }
-
-                    saveSession(
-                        { id: found.id, nickname: found.nickname },
-                        `tv-token-${found.id}`
-                    );
-                    setLoading(false);
-                    return true;
-                }
-
-                setError("Помилка з'єднання з сервером");
+                setError(mapFirebaseAuthError(err.code));
                 setLoading(false);
                 return false;
             }
@@ -194,9 +155,16 @@ export function useAuth() {
         [saveSession]
     );
 
-    const logout = useCallback(() => {
+    const logout = useCallback(async () => {
         clearStoredSession();
         setUser(null);
+        if (isFirebaseConfigured) {
+            try {
+                await signOut(auth);
+            } catch {
+                return;
+            }
+        }
     }, []);
 
     return {
@@ -210,4 +178,3 @@ export function useAuth() {
         verifySession,
     };
 }
-

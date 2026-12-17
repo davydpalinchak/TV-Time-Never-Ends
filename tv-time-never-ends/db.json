@@ -9,6 +9,46 @@
       "id": 1793882915274,
       "nickname": "kfd",
       "password": "ljdfd"
+    },
+    {
+      "id": 1794164960094,
+      "nickname": "fnkdfk",
+      "password": "fldsjklfnds"
+    },
+    {
+      "id": 1794164997545,
+      "nickname": "smashedmoon",
+      "password": "pal1n4ak"
+    },
+    {
+      "id": 1794233788577,
+      "nickname": "Василь",
+      "password": "12345678"
+    },
+    {
+      "id": 1794487606926,
+      "nickname": "лаба 6",
+      "password": "пароль"
+    },
+    {
+      "id": 1794488393828,
+      "nickname": "hjghjgnjbg",
+      "password": "jkg"
+    },
+    {
+      "id": 1794488914955,
+      "nickname": "імя",
+      "password": "пароль"
+    },
+    {
+      "id": 1797279102891,
+      "nickname": "fkdjfkd",
+      "password": "kdlfjdkfjd"
+    },
+    {
+      "id": 1797442097779,
+      "nickname": "папа",
+      "password": "папап"
     }
   ],
   "scores": [
@@ -23,6 +63,48 @@
       "nickname": "KRIS",
       "score": 18,
       "date": "2026-11-05"
+    },
+    {
+      "id": 1794165265268,
+      "nickname": "smashedmoon",
+      "score": -14,
+      "date": "2026-11-08"
+    },
+    {
+      "id": 1794234147388,
+      "nickname": "Василь",
+      "score": 0,
+      "date": "2026-11-09"
+    },
+    {
+      "id": 1794487617180,
+      "nickname": "лаба 6",
+      "score": 0,
+      "date": "2026-11-12"
+    },
+    {
+      "id": 1794488947235,
+      "nickname": "імя",
+      "score": 3,
+      "date": "2026-11-12"
+    },
+    {
+      "id": 1794488986599,
+      "nickname": "імя",
+      "score": -2,
+      "date": "2026-11-12"
+    },
+    {
+      "id": 1797279288838,
+      "nickname": "fkdjfkd",
+      "score": 128,
+      "date": "2026-12-14"
+    },
+    {
+      "id": 1797442267511,
+      "nickname": "папа",
+      "score": 4,
+      "date": "2026-12-16"
     }
   ]
 }

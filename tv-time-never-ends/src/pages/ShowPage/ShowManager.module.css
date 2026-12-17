@@ -49,6 +49,29 @@
     box-sizing: border-box;
 }
 
+.show-header-right {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+.show-finish-btn {
+    padding: 4px 10px;
+    font-family: "Determination", monospace;
+    font-size: 14px;
+    color: #ffffff;
+    background: #702858;
+    border: 2px solid #ffffff;
+    cursor: pointer;
+    letter-spacing: 1px;
+}
+
+.show-finish-btn:hover {
+    background: #a53c79;
+    color: #ffeb3b;
+    border-color: #ffeb3b;
+}
+
 .show-stage {
     position: relative;
     flex: 1;
@@ -343,6 +366,12 @@
 
 .show-message button:hover {
     background: #a53c79;
+}
+
+.results-actions {
+    display: flex;
+    gap: 14px;
+    justify-content: center;
 }
 
 .leaderboard {
