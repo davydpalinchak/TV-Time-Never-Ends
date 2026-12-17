@@ -28,7 +28,11 @@ function clearStoredSession() {
 function toFirebaseEmail(nickname) {
     const clean = nickname.trim().toLowerCase().replace(/\s+/g, "_");
     if (clean.includes("@")) return clean;
-    return `${clean}@tvtime.local`;
+    if (/^[a-z0-9._-]+$/.test(clean)) return `${clean}@tvtime.local`;
+    const encoded = Array.from(new TextEncoder().encode(clean))
+        .map((b) => b.toString(16).padStart(2, "0"))
+        .join("");
+    return `u_${encoded}@tvtime.local`;
 }
 
 
@@ -47,8 +51,10 @@ function mapFirebaseAuthError(code) {
             return "невірний нікнейм або пароль!";
         case "auth/too-many-requests":
             return "забагато спроб, спробуйте пізніше!";
+        case "auth/operation-not-allowed":
+            return "у Firebase Console не увімкнено Email/Password!";
         default:
-            return "помилка авторизації Firebase";
+            return `помилка авторизації Firebase (${code || "unknown"})`;
     }
 }
 
@@ -61,10 +67,7 @@ export function useAuth() {
         const sessionData = {
             id: firebaseUser.uid,
             nickname:
-                firebaseUser.displayName ||
-                fallbackNickname?.trim() ||
-                firebaseUser.email?.split("@")[0] ||
-                "KRIS",
+                firebaseUser.displayName || fallbackNickname?.trim() || firebaseUser.email?.split("@")[0] || "KRIS",
         };
         sessionStorage.setItem(SESSION_KEY, JSON.stringify(sessionData));
         setUser(sessionData);
@@ -95,7 +98,7 @@ export function useAuth() {
             setError("");
 
             if (!isFirebaseConfigured) {
-                setError("Додайте ключі Firebase у файл .env!");
+                setError("додати ключові слова у env");
                 setLoading(false);
                 return false;
             }
@@ -108,7 +111,7 @@ export function useAuth() {
                     password
                 );
 
-                await updatePofile(credential.user, {
+                await updateProfile(credential.user, {
                     displayName: nickname.trim(),
                 });
 
@@ -130,7 +133,7 @@ export function useAuth() {
             setError("");
 
             if (!isFirebaseConfigured) {
-                setError("Додайте ключі Firebase у файл .env!");
+                setError("додати ключі у env");
                 setLoading(false);
                 return false;
             }
